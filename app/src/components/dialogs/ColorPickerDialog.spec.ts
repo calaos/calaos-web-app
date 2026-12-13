@@ -159,4 +159,11 @@ describe('ColorPickerDialog colour temperature', () => {
         );
         expect(document.querySelector('[data-testid="ct-chip-warm"]')).not.toBeNull();
     });
+
+    it('forwards a temperature chosen in White mode', async () => {
+        wrapper = mountDialog({ bounds, colorMode: 'temp', colorTemp: 3000 });
+        await nextTick();
+        document.querySelector<HTMLElement>('[data-testid="ct-chip-cold"]')!.click();
+        expect(wrapper.emitted('setCt')).toEqual([[6500]]);
+    });
 });

@@ -3,6 +3,7 @@ import { toIoItem } from './guards';
 import {
     colorTempBounds,
     ctChips,
+    ctMatches,
     defaultKelvin,
     setColorTemp,
     whiteTint,
@@ -321,5 +322,16 @@ describe('colour temperature', () => {
         expect(whiteTint(1000)).toBe('#ffb25e');
         expect(whiteTint(9000)).toBe('#c3d8ff');
         expect(whiteTint(4750)).toMatch(/^#[0-9a-f]{6}$/);
+    });
+
+    it('matches a chip within 1 % of its preset (mired round trip)', () => {
+        expect(ctMatches(2700, 2703)).toBe(true);
+        expect(ctMatches(6500, 6494)).toBe(true);
+        expect(ctMatches(2700, 2740)).toBe(false);
+        expect(ctMatches(2700, undefined)).toBe(false);
+        // Narrow bounds: the Min / Max chip is the clamped preset.
+        const [min, , max] = [ctChips({ min: 3000, max: 5000 })[0], 0, ctChips({ min: 3000, max: 5000 }).at(-1)!];
+        expect(ctMatches(min.k, 3020)).toBe(true);
+        expect(ctMatches(max.k, 4940)).toBe(false);
     });
 });

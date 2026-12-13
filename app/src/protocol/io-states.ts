@@ -95,6 +95,12 @@ export function ctChips(bounds: ColorTempBounds): CtChip[] {
     return [...low, ...mid, ...high];
 }
 
+// The mired round trip shifts the echo (2700 comes back as 2703), so equality
+// is read with a 1 % tolerance on the (already clamped) preset.
+export function ctMatches(target: number, value: number | undefined): boolean {
+    return value !== undefined && Math.abs(value - target) <= target * 0.01;
+}
+
 const WHITE_TINTS: ReadonlyArray<readonly [number, readonly [number, number, number]]> = [
     [2200, [0xff, 0xb2, 0x5e]],
     [2700, [0xff, 0xc8, 0x90]],

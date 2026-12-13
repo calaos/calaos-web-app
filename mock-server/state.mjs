@@ -633,7 +633,9 @@ export function createState({ broadcast = () => {}, programState = () => undefin
 
             const ctWanted = io.color_temp_min !== undefined ? parseSetCt(String(value)) : null;
             if (ctWanted !== null) {
-                io.color_temp = Math.min(io.color_temp_max, Math.max(io.color_temp_min, ctWanted));
+                const clamped = Math.min(io.color_temp_max, Math.max(io.color_temp_min, ctWanted));
+                // Real servers store mireds: K -> integer mired -> K shifts the echo.
+                io.color_temp = Math.round(1e6 / Math.round(1e6 / clamped));
                 io.color_mode = 'temp';
                 // The server turns an off lamp on by itself.
                 if (io.gui_type === 'light_dimmer' && parseDimmer(io.state) === 0) io.state = 'set 100';

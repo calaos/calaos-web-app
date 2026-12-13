@@ -67,13 +67,18 @@ test('the dimmer sends set_ct on release only and shows the echo', async ({ page
     await expect
         .poll(() => setStateFrames(mock, LAMP.dimmer.id))
         .toEqual([frame(LAMP.dimmer.id, 'set_ct 6500')]);
-    // The echo is still held back: the value on screen is the old one.
-    await expect(row.getByTestId('ct-value')).toContainText('3200');
+    // The released slider keeps its position, but the summary and the chips
+    // only follow the server: the echo is still held back.
     await expect(row.getByTestId('ct-value')).toContainText('6500');
+    await expect(row.getByTestId('ct-summary')).toContainText('3200');
+    await expect(row.getByTestId('ct-chip-cold')).toHaveAttribute('aria-pressed', 'false');
+    // The echo comes back through mireds (6500 -> 6494) and still lights Cold.
+    await expect(row.getByTestId('ct-summary')).toContainText('6494');
+    await expect(row.getByTestId('ct-chip-cold')).toHaveAttribute('aria-pressed', 'true');
     await mock.latency(0);
 });
 
-test('a preset chip sends the named preset', async ({ page, mock }) => {
+test('a preset chip sends its kelvin and lights up on the mired-rounded echo', async ({ page, mock }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.dimmer.name);
     await expand(row);
@@ -81,6 +86,7 @@ test('a preset chip sends the named preset', async ({ page, mock }) => {
     await expect
         .poll(() => setStateFrames(mock, LAMP.dimmer.id))
         .toEqual([frame(LAMP.dimmer.id, 'set_ct 2700')]);
+    await expect(row.getByTestId('ct-summary')).toContainText('2703');
     await expect(row.getByTestId('ct-chip-warm')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -121,4 +127,28 @@ test('an unknown value shows a skeleton and keeps the chips active', async ({ pa
     await expect(row.getByTestId('ct-skeleton')).toBeVisible();
     await expect(row.getByTestId('ct-chip-warm')).toBeEnabled();
     await shoot(page, testInfo, row, 'unknown');
+});
+
+test('the RGB row swatch is a disc in Color mode and a tinted square in White mode', async ({
+    page,
+}, testInfo) => {
+    await openLounge(page);
+    const row = ioRow(page, LAMP.rgb.name);
+    await expect(row.locator('.light-rgb-io__swatch--white')).toHaveCount(0);
+    await shoot(page, testInfo, row, 'rgb-swatch-color');
+
+    await row.getByRole('button', { name: /colou?r/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('color-mode-temp').click();
+    await expect(dialog.getByTestId('color-mode-temp')).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByRole('button', { name: /close/i }).click();
+    await expect(row.locator('.light-rgb-io__swatch--white')).toHaveCount(1);
+    await shoot(page, testInfo, row, 'rgb-swatch-white');
+});
+
+test('an off CT lamp keeps its row and its controls', async ({ page }, testInfo) => {
+    await openLounge(page);
+    const row = ioRow(page, LAMP.unknown.name);
+    await expect(row.locator('.state-icon--on')).toHaveCount(0);
+    await shoot(page, testInfo, row, 'off');
 });

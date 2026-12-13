@@ -2,14 +2,16 @@
 // The temperature rail and its preset chips, shared by the dimmer's expandable
 // row and the RGB dialog's White mode. It owns no state: `value` is whatever
 // the server last reported (undefined until it has), and `set` fires once per
-// interaction — nothing is shown as changed until the io_changed comes back.
+// interaction. Only a released slider keeps its position until the echo (or
+// HOLD_MS); chips and values follow the server alone.
 
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSlider from '../ui/BaseSlider.vue';
 import {
     clampKelvin,
     ctChips,
+    ctMatches,
     defaultKelvin,
     whiteTint,
     type ColorTempBounds,
@@ -22,15 +24,40 @@ const props = defineProps<{
     name: string;
 }>();
 
+const HOLD_MS = 4000;
+
 const emit = defineEmits<{ set: [kelvin: number] }>();
 
 const { t } = useI18n();
 
 const dragging = ref<number | null>(null);
 const unknown = computed(() => props.value === undefined);
-const shown = computed(() => dragging.value ?? props.value);
+const held = ref<number | null>(null);
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+
+function release(): void {
+    clearTimeout(holdTimer);
+    held.value = null;
+}
+
+function commit(k: number): void {
+    clearTimeout(holdTimer);
+    held.value = k;
+    holdTimer = setTimeout(release, HOLD_MS);
+    emit('set', k);
+}
+
+watch(
+    () => props.value,
+    (v) => {
+        if (held.value !== null && ctMatches(held.value, v)) release();
+    },
+);
+onBeforeUnmount(() => clearTimeout(holdTimer));
+
+const shown = computed(() => dragging.value ?? held.value ?? props.value);
 const sliderValue = computed(() =>
-    clampKelvin(props.value ?? defaultKelvin(props.bounds), props.bounds),
+    clampKelvin(held.value ?? props.value ?? defaultKelvin(props.bounds), props.bounds),
 );
 // A 50 K step is comfortable on the keyboard, but only when it can reach both
 // ends of the rail.
@@ -58,7 +85,7 @@ function chipLabel(kind: string): string {
                 :step="step"
                 :label="t('io.ct.slider', { name })"
                 @live="dragging = $event"
-                @commit="emit('set', $event)"
+                @commit="commit"
             />
             <span v-if="shown === undefined" class="ct__value hf-skel" data-testid="ct-skeleton" />
             <span v-else class="ct__value" data-testid="ct-value">{{
@@ -77,8 +104,8 @@ function chipLabel(kind: string): string {
                 :key="chip.kind"
                 type="button"
                 class="ct__chip"
-                :class="{ 'ct__chip--on': chip.k === value }"
-                :aria-pressed="chip.k === value"
+                :class="{ 'ct__chip--on': ctMatches(chip.k, value) }"
+                :aria-pressed="ctMatches(chip.k, value)"
                 :data-testid="`ct-chip-${chip.kind}`"
                 @click="emit('set', chip.k)"
             >

@@ -590,13 +590,14 @@ describe('set_state', () => {
             });
         });
 
-        it('resolves the named presets', async () => {
-            expect((await send('output_30', 'set_ct warm')).color_temp).toBe(2700);
+        it('resolves the named presets, echoed through the mired round trip', async () => {
+            expect((await send('output_30', 'set_ct warm')).color_temp).toBe(2703);
+            expect((await send('output_30', 'set_ct cold')).color_temp).toBe(6494);
         });
 
         it('turns an off lamp on', async () => {
             const data = await send('output_33', 'set_ct 3000');
-            expect(data.color_temp).toBe(3000);
+            expect(data.color_temp).toBe(3003);
             expect(data.state).not.toBe('0');
         });
 

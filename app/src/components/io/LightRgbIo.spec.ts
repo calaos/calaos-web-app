@@ -204,6 +204,13 @@ describe('LightRgbIo colour temperature', () => {
         expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_7","value":"set_ct 4350"}}']);
     });
 
+    it('sends the kelvin picked in the dialog, clamped to the bounds', async () => {
+        const wrapper = mountRgb({ ...CT, color_mode: 'temp', color_temp: 3000 });
+        await actions(wrapper)[2].trigger('click');
+        wrapper.findComponent(ColorPickerDialog).vm.$emit('setCt', 9000);
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_7","value":"set_ct 6500"}}']);
+    });
+
     it('requests Color by resending the last colour', async () => {
         const wrapper = mountRgb({ ...CT, color_mode: 'temp', color_temp: 3000 });
         await actions(wrapper)[2].trigger('click');
