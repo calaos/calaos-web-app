@@ -42,25 +42,18 @@ async function expand(row: Locator): Promise<void> {
     await row.getByTestId('ct-toggle').click();
 }
 
-async function shoot(page: Page, testInfo: TestInfo, row: Locator, name: string): Promise<void> {
-    await page.waitForTimeout(400);
-    await row.screenshot({ path: testInfo.outputPath(`ct-${name}.png`) });
-}
-
 test.beforeEach(async ({ mock }) => {
     await mock.reset();
 });
 
-test('the dimmer sends set_ct on release only and shows the echo', async ({ page, mock }, testInfo) => {
+test('the dimmer sends set_ct on release only and shows the echo', async ({ page, mock }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.dimmer.name);
     await expect(row.getByTestId('ct-summary')).toContainText('3200');
-    await shoot(page, testInfo, row, 'dimmer-collapsed');
 
     await expand(row);
     const slider = row.getByRole('slider', { name: `Color temperature of ${LAMP.dimmer.name}` });
     await expect(slider).toHaveValue('3200');
-    await shoot(page, testInfo, row, 'dimmer-expanded');
 
     await mock.latency(SLOW_ECHO_MS);
     await slider.press('End');
@@ -90,7 +83,7 @@ test('a preset chip sends its kelvin and lights up on the mired-rounded echo', a
     await expect(row.getByTestId('ct-chip-warm')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the RGB lamp changes mode only at the echo', async ({ page, mock }, testInfo) => {
+test('the RGB lamp changes mode only at the echo', async ({ page, mock }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.rgb.name);
     await row.getByRole('button', { name: /colou?r/i }).first().click();
@@ -108,34 +101,30 @@ test('the RGB lamp changes mode only at the echo', async ({ page, mock }, testIn
     // The held echo lands: only now does the shown mode follow.
     await expect(dialog.getByTestId('color-mode-temp')).toHaveAttribute('aria-pressed', 'true');
     await mock.latency(0);
-    await shoot(page, testInfo, dialog, 'rgb-white');
 });
 
-test('narrow bounds replace the overflowing chips', async ({ page }, testInfo) => {
+test('narrow bounds replace the overflowing chips', async ({ page }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.narrow.name);
     await expand(row);
     await expect(row.getByTestId('ct-chip-min')).toBeVisible();
     await expect(row.getByTestId('ct-chip-max')).toBeVisible();
-    await shoot(page, testInfo, row, 'narrow-bounds');
 });
 
-test('an unknown value shows a skeleton and keeps the chips active', async ({ page }, testInfo) => {
+test('an unknown value shows a skeleton and keeps the chips active', async ({ page }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.unknown.name);
     await expand(row);
     await expect(row.getByTestId('ct-skeleton')).toBeVisible();
     await expect(row.getByTestId('ct-chip-warm')).toBeEnabled();
-    await shoot(page, testInfo, row, 'unknown');
 });
 
 test('the RGB row swatch is a disc in Color mode and a tinted square in White mode', async ({
     page,
-}, testInfo) => {
+}) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.rgb.name);
     await expect(row.locator('.light-rgb-io__swatch--white')).toHaveCount(0);
-    await shoot(page, testInfo, row, 'rgb-swatch-color');
 
     await row.getByRole('button', { name: /colou?r/i }).first().click();
     const dialog = page.getByRole('dialog');
@@ -143,12 +132,71 @@ test('the RGB row swatch is a disc in Color mode and a tinted square in White mo
     await expect(dialog.getByTestId('color-mode-temp')).toHaveAttribute('aria-pressed', 'true');
     await dialog.getByRole('button', { name: /close/i }).click();
     await expect(row.locator('.light-rgb-io__swatch--white')).toHaveCount(1);
-    await shoot(page, testInfo, row, 'rgb-swatch-white');
 });
 
-test('an off CT lamp keeps its row and its controls', async ({ page }, testInfo) => {
+test('an off CT lamp keeps its row and its controls', async ({ page }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.unknown.name);
     await expect(row.locator('.state-icon--on')).toHaveCount(0);
-    await shoot(page, testInfo, row, 'off');
 });
+
+// Screenshots of every state in both languages, kept by bin/test with ARCHI_SHOT=1.
+for (const lang of ['fr', 'en'] as const) {
+    test.describe(`screenshots of the states (${lang})`, () => {
+        test.use({ locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
+
+        async function shoot(page: Page, testInfo: TestInfo, target: Locator, state: string): Promise<void> {
+            // Let the expand and dialog fades finish.
+            await page.waitForTimeout(400);
+            await target.screenshot({ path: testInfo.outputPath(`ct-${state}-${lang}.png`) });
+        }
+
+        test('rows and dialogs', async ({ page, mock }, testInfo) => {
+            await openLounge(page);
+            const dimmer = ioRow(page, LAMP.dimmer.name);
+            await expect(dimmer.getByTestId('ct-summary')).toContainText('3200');
+            await shoot(page, testInfo, dimmer, 'dimmer-collapsed');
+            await expand(dimmer);
+            await shoot(page, testInfo, dimmer, 'dimmer-expanded');
+
+            const narrow = ioRow(page, LAMP.narrow.name);
+            await expand(narrow);
+            await expect(narrow.getByTestId('ct-chip-min')).toBeVisible();
+            await shoot(page, testInfo, narrow, 'narrow-bounds');
+
+            const unknown = ioRow(page, LAMP.unknown.name);
+            await expand(unknown);
+            await expect(unknown.getByTestId('ct-skeleton')).toBeVisible();
+            await shoot(page, testInfo, unknown, 'unknown');
+
+            // D6a: a lamp switched off with a known temperature keeps its row.
+            await mock.pushIo(LAMP.dimmer.id, 'false');
+            await expect(dimmer.locator('.state-icon--on')).toHaveCount(0);
+            await shoot(page, testInfo, dimmer, 'off-known-ct');
+
+            const rgb = ioRow(page, LAMP.rgb.name);
+            await shoot(page, testInfo, rgb, 'rgb-swatch-color');
+            await rgb.getByRole('button', { name: /colou?r|couleur/i }).first().click();
+            const dialog = page.getByRole('dialog');
+            await dialog.getByTestId('color-mode-temp').click();
+            await expect(dialog.getByTestId('color-mode-temp')).toHaveAttribute('aria-pressed', 'true');
+            await shoot(page, testInfo, dialog, 'rgb-white');
+            await dialog.getByRole('button', { name: /close|fermer/i }).click();
+            await expect(rgb.locator('.light-rgb-io__swatch--white')).toHaveCount(1);
+            await shoot(page, testInfo, rgb, 'rgb-swatch-white');
+        });
+
+        test('a long lamp name is ellipsed, not wrapped over the controls', async ({ page }, testInfo) => {
+            await openLounge(page);
+            // Mock names are short; stretch one well past +30 % of the longest label.
+            // The row is found by name, so it is tagged before the rename.
+            await ioRow(page, LAMP.dimmer.name).locator('.io-row__name').evaluate((el) => {
+                el.closest('.io-row')?.setAttribute('data-long', '');
+                el.textContent = 'Suspension de la grande salle à manger, variateur température de couleur';
+            });
+            const row = page.locator('.io-row[data-long]');
+            await expand(row);
+            await shoot(page, testInfo, row, 'long-name');
+        });
+    });
+}

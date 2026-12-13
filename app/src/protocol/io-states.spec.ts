@@ -317,6 +317,12 @@ describe('colour temperature', () => {
         ]);
     });
 
+    it('shows a bound as its preset when they share a kelvin (D6b dedup)', () => {
+        expect(ctChips({ min: 2000, max: 2700 })).toEqual([{ kind: 'warm', k: 2700 }]);
+        expect(ctChips({ min: 6500, max: 7000 })).toEqual([{ kind: 'cold', k: 6500 }]);
+        expect(ctChips({ min: 4000, max: 4000 })).toEqual([{ kind: 'neutral', k: 4000 }]);
+    });
+
     it('tints whites along the warm to cold ramp', () => {
         expect(whiteTint(2700)).toBe('#ffc890');
         expect(whiteTint(1000)).toBe('#ffb25e');
@@ -330,7 +336,9 @@ describe('colour temperature', () => {
         expect(ctMatches(2700, 2740)).toBe(false);
         expect(ctMatches(2700, undefined)).toBe(false);
         // Narrow bounds: the Min / Max chip is the clamped preset.
-        const [min, , max] = [ctChips({ min: 3000, max: 5000 })[0], 0, ctChips({ min: 3000, max: 5000 }).at(-1)!];
+        const chips = ctChips({ min: 3000, max: 5000 });
+        const min = chips[0];
+        const max = chips.at(-1)!;
         expect(ctMatches(min.k, 3020)).toBe(true);
         expect(ctMatches(max.k, 4940)).toBe(false);
     });

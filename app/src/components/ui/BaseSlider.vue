@@ -183,14 +183,14 @@ function onChange() {
     block-size: 1.25rem;
     margin-block-start: -0.4375rem;
     background: var(--c-text);
-    box-shadow: 0 0 0 1px #0008;
+    box-shadow: 0 0 0 1px var(--c-bg);
 }
 
 .base-slider--ct::-moz-range-thumb {
     inline-size: 1.25rem;
     block-size: 1.25rem;
     background: var(--c-text);
-    box-shadow: 0 0 0 1px #0008;
+    box-shadow: 0 0 0 1px var(--c-bg);
 }
 
 /* Unknown value: a thumb at an arbitrary place would read as a measurement. */

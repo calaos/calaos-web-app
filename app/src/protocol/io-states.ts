@@ -78,7 +78,8 @@ const CT_PRESETS: readonly CtChip[] = [
 ];
 
 // Only a preset that falls outside the bounds is replaced, by Min or Max;
-// several overflowing on the same side collapse into a single chip.
+// several overflowing on the same side collapse into a single chip. A bound
+// that lands on a kept preset's kelvin gets no chip of its own (D6b).
 export function ctChips(bounds: ColorTempBounds): CtChip[] {
     const low: CtChip[] = [];
     const mid: CtChip[] = [];
@@ -92,7 +93,8 @@ export function ctChips(bounds: ColorTempBounds): CtChip[] {
             mid.push(preset);
         }
     }
-    return [...low, ...mid, ...high];
+    const dup = (k: number): boolean => mid.some((p) => p.k === k);
+    return [...(dup(bounds.min) ? [] : low), ...mid, ...(dup(bounds.max) ? [] : high)];
 }
 
 // The mired round trip shifts the echo (2700 comes back as 2703), so equality

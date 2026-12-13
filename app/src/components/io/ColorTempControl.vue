@@ -31,8 +31,9 @@ const emit = defineEmits<{ set: [kelvin: number] }>();
 const { t } = useI18n();
 
 const dragging = ref<number | null>(null);
-const unknown = computed(() => props.value === undefined);
 const held = ref<number | null>(null);
+// A released slider on a lamp with no value yet still has a position to show.
+const unknown = computed(() => props.value === undefined && held.value === null);
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 
 function release(): void {
@@ -65,6 +66,12 @@ const step = computed(() =>
     props.bounds.min % 50 === 0 && props.bounds.max % 50 === 0 ? 50 : 1,
 );
 const chips = computed(() => ctChips(props.bounds));
+
+function pick(k: number): void {
+    // The chip's echo replaces whatever the slider was holding.
+    release();
+    emit('set', k);
+}
 
 function chipLabel(kind: string): string {
     return t(`io.ct.${kind}`);
@@ -107,7 +114,7 @@ function chipLabel(kind: string): string {
                 :class="{ 'ct__chip--on': ctMatches(chip.k, value) }"
                 :aria-pressed="ctMatches(chip.k, value)"
                 :data-testid="`ct-chip-${chip.kind}`"
-                @click="emit('set', chip.k)"
+                @click="pick(chip.k)"
             >
                 <span class="ct__dot" :style="{ backgroundColor: whiteTint(chip.k) }" />
                 {{ chipLabel(chip.kind) }} {{ t('io.ct.kelvin', { k: chip.k }) }}
@@ -117,16 +124,18 @@ function chipLabel(kind: string): string {
 </template>
 
 <style scoped>
+/* The rail's children sit directly in this grid so the Warm / Cold captions
+   share the slider's column instead of being padded into place. */
 .ct {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 4.5em;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
 }
 
 .ct__rail {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
+    display: contents;
 }
 
 .ct__label {
@@ -136,13 +145,10 @@ function chipLabel(kind: string): string {
 }
 
 .ct__slider {
-    flex: 1;
     min-inline-size: 0;
 }
 
 .ct__value {
-    flex: none;
-    inline-size: 4.5em;
     text-align: end;
     font-variant-numeric: tabular-nums;
     color: var(--c-text);
@@ -152,18 +158,25 @@ function chipLabel(kind: string): string {
     display: block;
     block-size: 0.875rem;
     border-radius: var(--radius-sm);
-    background: linear-gradient(90deg, #2a2a2a, #3a3a3a, #2a2a2a);
+    background: linear-gradient(90deg, var(--c-surface-raised), var(--c-border), var(--c-surface-raised));
 }
 
 .ct__caps {
+    grid-column: 2;
     display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
     justify-content: space-between;
-    padding-inline: 6.5em 4.5em;
     font-size: 0.6875rem;
     color: var(--c-text-muted);
 }
 
+.ct__caps > :last-child {
+    margin-inline-start: auto;
+}
+
 .ct__chips {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -187,12 +200,13 @@ function chipLabel(kind: string): string {
 .ct__chip--on {
     border-color: var(--c-accent);
     color: var(--c-accent-text);
+    font-weight: 600;
 }
 
 .ct__dot {
     inline-size: 0.875rem;
     block-size: 0.875rem;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px #fff4;
+    box-shadow: inset 0 0 0 1px var(--c-border-strong);
 }
 </style>

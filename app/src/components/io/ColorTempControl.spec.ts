@@ -99,4 +99,24 @@ describe('ColorTempControl released slider', () => {
         await w.vm.$nextTick();
         expect(sliderValue(w)).toBe(6000);
     });
+
+    it('a chip click drops the held position', async () => {
+        const w = mountCt({ value: 3000 });
+        await release(w, 6500);
+        await w.get('[data-testid="ct-chip-warm"]').trigger('click');
+        expect(w.emitted('set')).toEqual([[6500], [2700]]);
+        expect(sliderValue(w)).toBe(3000);
+        expect(w.get('[data-testid="ct-value"]').text()).toContain('3000');
+    });
+
+    it('stays readable after a release on a lamp with no value yet', async () => {
+        const w = mountCt();
+        const slider = () => w.findComponent({ name: 'BaseSlider' });
+        expect(slider().props('unknown')).toBe(true);
+        await release(w, 5000);
+        expect(slider().props('unknown')).toBe(false);
+        vi.advanceTimersByTime(4001);
+        await w.vm.$nextTick();
+        expect(slider().props('unknown')).toBe(true);
+    });
 });
