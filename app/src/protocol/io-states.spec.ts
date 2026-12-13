@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { toIoItem } from './guards';
 import {
+    colorTempBounds,
+    ctChips,
+    defaultKelvin,
+    setColorTemp,
+    whiteTint,
     ACTION_DEC,
     ACTION_DOWN,
     ACTION_FALSE,
@@ -247,5 +253,73 @@ describe('parseUnknown', () => {
         ['', 'No style', '', { display: 'No style', state: '', icon: 'default' }],
     ])('state %o name %o gui_style %o → %o', (state, name, ioStyle, expected) => {
         expect(parseUnknown(state, name, ioStyle)).toEqual(expected);
+    });
+});
+
+describe('colour temperature', () => {
+    const io = (o: object) => toIoItem({ id: 'o', gui_type: 'light_dimmer', ...o });
+
+    it('detects the capability only when both bounds are announced and ordered', () => {
+        expect(colorTempBounds(io({ color_temp_min: 2700, color_temp_max: 6500 }))).toEqual({
+            min: 2700,
+            max: 6500,
+        });
+        expect(colorTempBounds(io({ color_temp_min: 2700 }))).toBeNull();
+        expect(colorTempBounds(io({ color_temp_max: 6500 }))).toBeNull();
+        expect(colorTempBounds(io({}))).toBeNull();
+        expect(colorTempBounds(io({ color_temp_min: 6500, color_temp_max: 2700 }))).toBeNull();
+        // Wire strings are not kelvins.
+        expect(colorTempBounds(io({ color_temp_min: '2700', color_temp_max: '6500' }))).toBeNull();
+    });
+
+    it('clamps and rounds what it sends', () => {
+        const b = { min: 3000, max: 5000 };
+        expect(setColorTemp(4000, b)).toBe('set_ct 4000');
+        expect(setColorTemp(2000, b)).toBe('set_ct 3000');
+        expect(setColorTemp(9000, b)).toBe('set_ct 5000');
+        expect(setColorTemp(3999.6, b)).toBe('set_ct 4000');
+    });
+
+    it('defaults to the midpoint of the bounds', () => {
+        expect(defaultKelvin({ min: 2700, max: 6500 })).toBe(4600);
+    });
+
+    it('keeps the three presets when they all fit', () => {
+        expect(ctChips({ min: 2700, max: 6500 })).toEqual([
+            { kind: 'warm', k: 2700 },
+            { kind: 'neutral', k: 4000 },
+            { kind: 'cold', k: 6500 },
+        ]);
+    });
+
+    it('replaces only the overflowing presets by Min / Max (D6b)', () => {
+        expect(ctChips({ min: 3000, max: 5000 })).toEqual([
+            { kind: 'min', k: 3000 },
+            { kind: 'neutral', k: 4000 },
+            { kind: 'max', k: 5000 },
+        ]);
+        expect(ctChips({ min: 2700, max: 5000 })).toEqual([
+            { kind: 'warm', k: 2700 },
+            { kind: 'neutral', k: 4000 },
+            { kind: 'max', k: 5000 },
+        ]);
+    });
+
+    it('collapses several overflowing presets on one side into one chip', () => {
+        expect(ctChips({ min: 4500, max: 6500 })).toEqual([
+            { kind: 'min', k: 4500 },
+            { kind: 'cold', k: 6500 },
+        ]);
+        expect(ctChips({ min: 2700, max: 3500 })).toEqual([
+            { kind: 'warm', k: 2700 },
+            { kind: 'max', k: 3500 },
+        ]);
+    });
+
+    it('tints whites along the warm to cold ramp', () => {
+        expect(whiteTint(2700)).toBe('#ffc890');
+        expect(whiteTint(1000)).toBe('#ffb25e');
+        expect(whiteTint(9000)).toBe('#c3d8ff');
+        expect(whiteTint(4750)).toMatch(/^#[0-9a-f]{6}$/);
     });
 });

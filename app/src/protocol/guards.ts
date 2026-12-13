@@ -12,6 +12,7 @@ import type {
     DeviceCapabilities,
     DeviceInfo,
     DeviceState,
+    ColorMode,
     DeviceTargetTemp,
     ProgramCapability,
     ProgramNextChange,
@@ -261,6 +262,28 @@ function isGuiType(v: string): v is GuiType {
     return (GUI_TYPES as readonly string[]).includes(v);
 }
 
+function toKelvin(v: unknown): number | undefined {
+    return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : undefined;
+}
+
+/** Only the keys the wire carried and that are valid; absent means unknown. */
+export function toColorTempFields(obj: Record<string, unknown>): {
+    colorTemp?: number;
+    colorTempMin?: number;
+    colorTempMax?: number;
+    colorMode?: ColorMode;
+} {
+    const out: { colorTemp?: number; colorTempMin?: number; colorTempMax?: number; colorMode?: ColorMode } = {};
+    const t = toKelvin(obj.color_temp);
+    const min = toKelvin(obj.color_temp_min);
+    const max = toKelvin(obj.color_temp_max);
+    if (t !== undefined) out.colorTemp = t;
+    if (min !== undefined) out.colorTempMin = min;
+    if (max !== undefined) out.colorTempMax = max;
+    if (obj.color_mode === 'color' || obj.color_mode === 'temp') out.colorMode = obj.color_mode;
+    return out;
+}
+
 export function toIoItem(raw: unknown): IoItem {
     if (!isRecord(raw)) {
         console.warn('calaos protocol: malformed IO item, using fallback:', raw);
@@ -287,7 +310,7 @@ export function toIoItem(raw: unknown): IoItem {
         status: toIoStatusInfo(obj.status_info),
     };
     const device = toDeviceInfo(obj.device);
-    const withDevice = device ? { ...base, device } : base;
+    const withDevice = { ...base, ...toColorTempFields(obj), ...(device ? { device } : {}) };
     const guiType = toWireString(obj.gui_type);
     if (isGuiType(guiType)) {
         return { ...withDevice, guiType };

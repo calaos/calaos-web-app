@@ -6,7 +6,7 @@
 // can assert byte-exact frames). All wire values are STRINGS.
 
 import { toAudioPlayerState, toSeconds } from './audio';
-import { isRecord, toDeviceInfo, toHomeData, toWireString } from './guards';
+import { isRecord, toColorTempFields, toDeviceInfo, toHomeData, toWireString } from './guards';
 import type { AudioPlayerState, IoChangedMessage, ServerMessage } from './types';
 
 export function encodeLogin(user: string, pass: string): string {
@@ -167,6 +167,7 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
                 // state/name patch above still applies.
                 const device = toDeviceInfo(inner.device);
                 if (device) msg.device = device;
+                Object.assign(msg, toColorTempFields(inner));
                 return msg;
             }
             // Well-formed event the app does not implement yet (new_io,

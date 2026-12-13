@@ -230,6 +230,10 @@ export const useHomeStore = defineStore('home', () => {
         if (msg.name !== undefined) io.name = msg.name;
         // The server always sends the device whole: replace, never merge.
         if (msg.device !== undefined) io.device = msg.device;
+        if (msg.colorTemp !== undefined) io.colorTemp = msg.colorTemp;
+        if (msg.colorTempMin !== undefined) io.colorTempMin = msg.colorTempMin;
+        if (msg.colorTempMax !== undefined) io.colorTempMax = msg.colorTempMax;
+        if (msg.colorMode !== undefined) io.colorMode = msg.colorMode;
     }
 
     /** Dispatch table entry point. NEVER throws on an unknown event. */

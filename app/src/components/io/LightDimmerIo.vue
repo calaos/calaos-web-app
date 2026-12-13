@@ -16,10 +16,11 @@
 // why nothing here is optimistic) — the slider's own thumb is the only place
 // a live drag is visible before the server confirms it.
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ActionButton from './ActionButton.vue';
 import { BUTTONS, STATE_ICONS } from './calaos-icons';
+import ColorTempControl from './ColorTempControl.vue';
 import IoRowFrame from './IoRowFrame.vue';
 import BaseSlider from '../ui/BaseSlider.vue';
 import ImageIcon from '../ui/ImageIcon.vue';
@@ -28,7 +29,9 @@ import { useIo } from '../../composables/useIo';
 import {
     ACTION_FALSE,
     ACTION_TRUE,
+    colorTempBounds,
     parseLightDimmer,
+    setColorTemp,
     setPercent,
 } from '../../protocol/io-states';
 import type { IoItem } from '../../protocol/types';
@@ -39,6 +42,14 @@ const { t } = useI18n();
 const { isPending, set } = useIo(() => props.io.id);
 
 const dimmer = computed(() => parseLightDimmer(props.io.state));
+
+// The control exists only when the server announced both bounds.
+const bounds = computed(() => colorTempBounds(props.io));
+const ctOpen = ref(false);
+
+function commitKelvin(k: number) {
+    if (bounds.value) set(setColorTemp(k, bounds.value));
+}
 
 function commitPercent(percent: number) {
     set(setPercent(percent));
@@ -78,6 +89,36 @@ function commitPercent(percent: number) {
                 @commit="commitPercent"
             />
         </template>
+
+        <template v-if="bounds" #panel>
+            <div class="light-dimmer-io__ct">
+                <div class="light-dimmer-io__ct-head">
+                    <span class="light-dimmer-io__ct-title">{{ t('io.ct.title') }}</span>
+                    <span class="light-dimmer-io__ct-value" data-testid="ct-summary">{{
+                        io.colorTemp === undefined
+                            ? t('io.ct.unknown')
+                            : t('io.ct.kelvin', { k: io.colorTemp })
+                    }}</span>
+                    <button
+                        type="button"
+                        class="light-dimmer-io__ct-toggle"
+                        :class="{ on: ctOpen }"
+                        :aria-expanded="ctOpen"
+                        data-testid="ct-toggle"
+                        @click="ctOpen = !ctOpen"
+                    >
+                        {{ t('io.ct.adjust') }} {{ ctOpen ? '▴' : '▾' }}
+                    </button>
+                </div>
+                <ColorTempControl
+                    v-if="ctOpen"
+                    :value="io.colorTemp"
+                    :bounds="bounds"
+                    :name="io.name"
+                    @set="commitKelvin"
+                />
+            </div>
+        </template>
     </IoRowFrame>
 </template>
 
@@ -92,5 +133,47 @@ function commitPercent(percent: number) {
        of them drop to a line of their own rather than shrinking (IoRowFrame):
        a 96px dimmer with 100 stops on it was a control in name only. */
     inline-size: 8rem;
+}
+
+.light-dimmer-io__ct {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--c-border);
+}
+
+.light-dimmer-io__ct-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.light-dimmer-io__ct-title {
+    flex: 1;
+    font-size: 0.8125rem;
+}
+
+.light-dimmer-io__ct-value {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-text-muted);
+}
+
+.light-dimmer-io__ct-toggle {
+    min-block-size: var(--tap);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.light-dimmer-io__ct-toggle.on {
+    border-color: var(--c-accent);
+    color: var(--c-accent-text);
 }
 </style>

@@ -116,6 +116,8 @@ withDefaults(
         </span>
 
         <span v-if="$slots.controls" class="io-row__controls"><slot name="controls" /></span>
+
+        <div v-if="$slots.panel" class="io-row__panel"><slot name="panel" /></div>
     </div>
 </template>
 
@@ -168,6 +170,11 @@ withDefaults(
 .io-row--opens > .io-row__main:focus-visible {
     outline: 2px solid var(--c-accent);
     outline-offset: -2px;
+}
+
+.io-row__panel {
+    flex: 1 0 100%;
+    min-inline-size: 0;
 }
 
 .io-row__controls {

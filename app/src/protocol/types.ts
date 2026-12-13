@@ -27,6 +27,11 @@ export interface WireIo {
     status_info?: Record<string, unknown>;
     /** Present on device items (gui_type = the family, e.g. 'climate'). */
     device?: Record<string, unknown>;
+    /** Colour temperature: real JSON numbers (K), unlike every other field. */
+    color_temp?: number;
+    color_temp_min?: number;
+    color_temp_max?: number;
+    color_mode?: string;
 }
 
 export interface WireRoom {
@@ -230,7 +235,18 @@ interface IoBase {
     status: IoStatusInfo | null;
     /** Only on device items, and only when the server sent a usable object. */
     device?: DeviceInfo;
+    /**
+     * Colour temperature, announced by lamps that have it. Unlike the other
+     * wire values these are real JSON numbers; the bounds being present is
+     * what makes the control appear. `colorTemp` stays absent until known.
+     */
+    colorTemp?: number;
+    colorTempMin?: number;
+    colorTempMax?: number;
+    colorMode?: ColorMode;
 }
+
+export type ColorMode = 'color' | 'temp';
 
 export interface TempIo extends IoBase { guiType: 'temp' }
 export interface AnalogInIo extends IoBase { guiType: 'analog_in' }
@@ -425,6 +441,10 @@ export interface IoChangedMessage {
     state?: string;
     name?: string;
     device?: DeviceInfo;
+    colorTemp?: number;
+    colorTempMin?: number;
+    colorTempMax?: number;
+    colorMode?: ColorMode;
 }
 
 // Any well-formed `event` frame that is not an io_changed — the ones the app

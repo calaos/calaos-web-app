@@ -21,14 +21,27 @@ function loadAudioFixture() {
 }
 
 /** Wire event frame for a single IO state change. */
-export function ioChangedEvent(id, state, device) {
+export function ioChangedEvent(id, state, device, extra) {
+    const data = device === undefined ? { id, state } : { id, state, device };
     return {
         msg: 'event',
-        data: {
-            type_str: 'io_changed',
-            data: device === undefined ? { id, state } : { id, state, device },
-        },
+        data: { type_str: 'io_changed', data: extra ? { ...data, ...extra } : data },
     };
+}
+
+const CT_PRESETS = { warm: 2700, neutral: 4000, cold: 6500 };
+
+/** Real JSON numbers on the wire, unlike every other IO field. */
+function ctFields(io) {
+    const out = { color_mode: io.color_mode };
+    if (io.color_temp !== undefined) out.color_temp = io.color_temp;
+    return out;
+}
+
+function parseSetCt(v) {
+    const m = /^set_ct\s+(\S+)$/.exec(v);
+    if (!m) return null;
+    return CT_PRESETS[m[1]] ?? (/^\d+$/.test(m[1]) ? Number(m[1]) : null);
 }
 
 function decimals(n) {
@@ -618,6 +631,16 @@ export function createState({ broadcast = () => {}, programState = () => undefin
                 return { id, state: io.state };
             }
 
+            const ctWanted = io.color_temp_min !== undefined ? parseSetCt(String(value)) : null;
+            if (ctWanted !== null) {
+                io.color_temp = Math.min(io.color_temp_max, Math.max(io.color_temp_min, ctWanted));
+                io.color_mode = 'temp';
+                // The server turns an off lamp on by itself.
+                if (io.gui_type === 'light_dimmer' && parseDimmer(io.state) === 0) io.state = 'set 100';
+                broadcast(ioChangedEvent(id, io.state, undefined, ctFields(io)));
+                return { id, state: io.state };
+            }
+
             const next = nextState(io, value, lastColors.get(id) ?? '#ffffff');
             if (next === null || next === io.state) return null;
 
@@ -627,7 +650,9 @@ export function createState({ broadcast = () => {}, programState = () => undefin
             }
 
             io.state = next;
-            broadcast(ioChangedEvent(id, next));
+            const isColorSet = io.gui_type === 'light_rgb' && io.color_mode !== undefined;
+            if (isColorSet && next !== '#000000') io.color_mode = 'color';
+            broadcast(ioChangedEvent(id, next, undefined, isColorSet ? ctFields(io) : undefined));
             return { id, state: next };
         },
     };

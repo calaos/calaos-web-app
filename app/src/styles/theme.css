@@ -65,6 +65,10 @@
     --space-6: 1.5rem;
     --space-8: 2rem;
 
+    /* Colour-temperature rail: warm to cold, the same on every theme. */
+    --ct-grad: linear-gradient(90deg, #ffa94d, #ffe2b8 40%, #f4f6ff 70%, #bcd6ff);
+    --tap: 2.75rem;
+
     /* Radius */
     --radius-sm: 0.25rem;
     --radius-md: 0.5rem;

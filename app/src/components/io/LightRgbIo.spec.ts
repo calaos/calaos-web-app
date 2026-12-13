@@ -158,3 +158,56 @@ describe('LightRgbIo', () => {
         }
     });
 });
+
+describe('LightRgbIo colour temperature', () => {
+    const CT = { color_temp_min: 2200, color_temp_max: 6500 };
+
+    it('is a plain colour lamp without bounds, whatever the mode says', () => {
+        const wrapper = mountRgb({ color_mode: 'temp' });
+        expect(wrapper.get('.light-rgb-io__swatch').classes()).not.toContain(
+            'light-rgb-io__swatch--white',
+        );
+        expect(wrapper.find('.light-rgb-io__kelvin').exists()).toBe(false);
+    });
+
+    it('draws a disc in Color mode and the tinted square with its kelvin in White mode', async () => {
+        const wrapper = mountRgb({ ...CT, color_mode: 'color' });
+        expect(wrapper.get('.light-rgb-io__swatch').classes()).toContain('light-rgb-io__swatch--ct');
+        expect(wrapper.get('.light-rgb-io__swatch').classes()).not.toContain(
+            'light-rgb-io__swatch--white',
+        );
+
+        await wrapper.setProps({
+            io: { ...wrapper.props('io'), colorMode: 'temp', colorTemp: 2700 },
+        });
+        expect(wrapper.get('.light-rgb-io__swatch').classes()).toContain('light-rgb-io__swatch--white');
+        expect(wrapper.get('.light-rgb-io__swatch').attributes('style')).toContain('#ffc890');
+        expect(wrapper.get('.light-rgb-io__kelvin').text()).toContain('2700');
+    });
+
+    it('requests White with the last temperature, else the midpoint, and changes nothing locally', async () => {
+        const wrapper = mountRgb({ ...CT, color_mode: 'color', color_temp: 3000 });
+        await actions(wrapper)[2].trigger('click');
+        const dialog = wrapper.findComponent(ColorPickerDialog);
+
+        dialog.vm.$emit('mode', 'temp');
+        await wrapper.vm.$nextTick();
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_7","value":"set_ct 3000"}}']);
+        expect(wrapper.get('.light-rgb-io__swatch').classes()).not.toContain(
+            'light-rgb-io__swatch--white',
+        );
+
+        const fresh = mountRgb({ ...CT, color_mode: 'color' });
+        sent.length = 0;
+        await actions(fresh)[2].trigger('click');
+        fresh.findComponent(ColorPickerDialog).vm.$emit('mode', 'temp');
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_7","value":"set_ct 4350"}}']);
+    });
+
+    it('requests Color by resending the last colour', async () => {
+        const wrapper = mountRgb({ ...CT, color_mode: 'temp', color_temp: 3000 });
+        await actions(wrapper)[2].trigger('click');
+        wrapper.findComponent(ColorPickerDialog).vm.$emit('mode', 'color');
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_7","value":"set #ff8800"}}']);
+    });
+});
