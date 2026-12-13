@@ -185,6 +185,48 @@ describe('get_home normalization', () => {
     });
 });
 
+describe('handleEvent — io_changed colour temperature', () => {
+    function withCt() {
+        const store = useHomeStore();
+        store.setHome(
+            toHomeData({
+                home: [
+                    {
+                        name: 'Salon',
+                        items: [
+                            {
+                                ...wireIo('rgb', 'light_rgb'),
+                                state: '#ff0000',
+                                color_mode: 'color',
+                                color_temp_min: 2200,
+                                color_temp_max: 6500,
+                            },
+                        ],
+                    },
+                ],
+            }),
+        );
+        return store;
+    }
+
+    it('parses the announced fields from get_home', () => {
+        expect(withCt().getIo('rgb')).toMatchObject({
+            colorMode: 'color',
+            colorTempMin: 2200,
+            colorTempMax: 6500,
+        });
+        expect(withCt().getIo('rgb')?.colorTemp).toBeUndefined();
+    });
+
+    it('patches the mode and temperature, and leaves the rest when absent', () => {
+        const store = withCt();
+        store.handleEvent({ kind: 'io_changed', id: 'rgb', state: '#ff0000', colorMode: 'temp', colorTemp: 3000 });
+        expect(store.getIo('rgb')).toMatchObject({ colorMode: 'temp', colorTemp: 3000, colorTempMin: 2200 });
+        store.handleEvent({ kind: 'io_changed', id: 'rgb', state: '#00ff00' });
+        expect(store.getIo('rgb')).toMatchObject({ colorMode: 'temp', colorTemp: 3000 });
+    });
+});
+
 describe('handleEvent — io_changed device patch', () => {
     function withClimate() {
         const store = useHomeStore();

@@ -25,7 +25,10 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Chrome } from '@ckpack/vue-color';
+import ColorTempControl from '../io/ColorTempControl.vue';
 import BaseDialog from '../ui/BaseDialog.vue';
+import type { ColorTempBounds } from '../../protocol/io-states';
+import type { ColorMode } from '../../protocol/types';
 
 const props = withDefaults(
     defineProps<{
@@ -34,14 +37,22 @@ const props = withDefaults(
         color: string;
         /** The IO's name, shown as the panel's eyebrow. Server data. */
         name?: string;
+        /** Announced temperature range; null for a lamp with no white channel. */
+        bounds?: ColorTempBounds | null;
+        /** The mode the server last reported. Never set locally. */
+        colorMode?: ColorMode;
+        colorTemp?: number;
     }>(),
-    { name: '' },
+    { name: '', bounds: null, colorMode: 'color', colorTemp: undefined },
 );
 
 const emit = defineEmits<{
     /** Always exactly `#rrggbb`, lowercase. */
     confirm: [hex: string];
     cancel: [];
+    /** The user asked for a mode; the dialog keeps showing the old one until the echo. */
+    mode: [mode: ColorMode];
+    setCt: [kelvin: number];
 }>();
 
 const { t } = useI18n();
@@ -80,6 +91,8 @@ const draft = ref(normalizeHex(props.color));
  * makes seeding once enough.
  */
 const seed = ref(draft.value);
+
+const whiteMode = computed(() => props.bounds !== null && props.colorMode === 'temp');
 
 const bloom = computed(() => `0 0 2.5rem ${draft.value}, 0 0 0.75rem ${draft.value}`);
 
@@ -122,12 +135,40 @@ function nameSliders(): void {
         :open="open"
         :eyebrow="name"
         :title="t('dialog.color.title')"
-        :confirm-label="t('dialog.color.confirm')"
+        :confirm-label="whiteMode ? t('dialog.color.close') : t('dialog.color.confirm')"
         :cancel-label="t('dialog.cancel')"
-        @confirm="emit('confirm', draft)"
+        @confirm="whiteMode ? emit('cancel') : emit('confirm', draft)"
         @cancel="emit('cancel')"
     >
-        <div class="color-dialog__preview">
+        <div
+            v-if="bounds"
+            class="color-dialog__modes"
+            role="group"
+            :aria-label="t('dialog.color.modes')"
+        >
+            <button
+                v-for="mode in (['color', 'temp'] as const)"
+                :key="mode"
+                type="button"
+                class="color-dialog__mode"
+                :class="{ 'color-dialog__mode--on': (mode === 'temp') === whiteMode }"
+                :aria-pressed="(mode === 'temp') === whiteMode"
+                :data-testid="`color-mode-${mode}`"
+                @click="emit('mode', mode)"
+            >
+                {{ t(mode === 'temp' ? 'dialog.color.modeWhite' : 'dialog.color.modeColor') }}
+            </button>
+        </div>
+
+        <ColorTempControl
+            v-if="whiteMode && bounds"
+            :value="colorTemp"
+            :bounds="bounds"
+            :name="name"
+            @set="emit('setCt', $event)"
+        />
+
+        <div v-else class="color-dialog__preview">
             <span
                 class="color-dialog__lamp"
                 :style="{ backgroundColor: draft, boxShadow: bloom }"
@@ -138,7 +179,7 @@ function nameSliders(): void {
             <span class="color-dialog__hex">{{ draft }}</span>
         </div>
 
-        <div ref="picker" class="color-dialog__picker">
+        <div v-if="!whiteMode" ref="picker" class="color-dialog__picker">
             <Chrome
                 :model-value="seed"
                 :disable-alpha="true"
@@ -222,5 +263,29 @@ function nameSliders(): void {
     transform: translate(-0.625rem, 0);
     margin-block-start: 0;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.color-dialog__modes {
+    display: flex;
+    margin-block-end: var(--space-4);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.color-dialog__mode {
+    flex: 1;
+    min-block-size: var(--tap);
+    border: 0;
+    border-block-end: 3px solid transparent;
+    background: var(--c-surface-raised);
+    color: var(--c-text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.color-dialog__mode--on {
+    color: var(--c-text);
+    border-block-end-color: var(--c-accent);
 }
 </style>

@@ -171,6 +171,11 @@ describe('fixtures/home.json', () => {
         const walk = (value, path) => {
             // The `device` object is real JSON (numbers, booleans) per spec §5.3.
             if (path.endsWith('.device')) return;
+            // The colour-temperature fields are real JSON numbers too.
+            if (/\.color_temp(_min|_max)?$/.test(path)) {
+                expect(typeof value, path).toBe('number');
+                return;
+            }
             if (Array.isArray(value)) {
                 value.forEach((v, i) => walk(v, `${path}[${i}]`));
             } else if (value && typeof value === 'object') {
@@ -359,6 +364,10 @@ describe('get_home', () => {
                     'unit',
                     'status_info',
                     'device',
+                    'color_mode',
+                    'color_temp',
+                    'color_temp_min',
+                    'color_temp_max',
                 ];
                 expect(Object.keys(io).filter((k) => !allowed.includes(k))).toEqual([]);
             }
@@ -565,6 +574,40 @@ describe('set_state on a climate device — ranges', () => {
 });
 
 describe('set_state', () => {
+    describe('set_ct', () => {
+        const send = async (id, value) => {
+            const { client } = await login();
+            client.send({ msg: 'set_state', data: { id, value } });
+            return (await client.waitFor(ioChangedFor(id))).data.data;
+        };
+
+        it('clamps to the announced bounds and carries the CT fields as numbers', async () => {
+            expect(await send('output_32', 'set_ct 9000')).toEqual({
+                id: 'output_32',
+                state: 'set 40',
+                color_mode: 'temp',
+                color_temp: 5000,
+            });
+        });
+
+        it('resolves the named presets, echoed through the mired round trip', async () => {
+            expect((await send('output_30', 'set_ct warm')).color_temp).toBe(2703);
+            expect((await send('output_30', 'set_ct cold')).color_temp).toBe(6494);
+        });
+
+        it('turns an off lamp on', async () => {
+            const data = await send('output_33', 'set_ct 3000');
+            expect(data.color_temp).toBe(3003);
+            expect(data.state).not.toBe('0');
+        });
+
+        it('switches an RGB lamp to temp, then back to color on set #hex', async () => {
+            expect((await send('output_31', 'set_ct 3000')).color_mode).toBe('temp');
+            const back = await send('output_31', 'set #00ff00');
+            expect(back).toMatchObject({ state: '#00ff00', color_mode: 'color' });
+        });
+    });
+
     it('broadcasts io_changed to a second client', async () => {
         const { client: a } = await login();
         const { client: b } = await login();

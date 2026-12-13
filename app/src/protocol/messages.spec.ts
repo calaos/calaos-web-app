@@ -179,6 +179,17 @@ describe('decodeServerMessage — events', () => {
         });
     });
 
+    it('decodes the colour-temperature fields of an io_changed, numbers only', () => {
+        const frame = (data: object) =>
+            JSON.stringify({ msg: 'event', data: { type_str: 'io_changed', data: { id: 'l', ...data } } });
+        expect(
+            decodeServerMessage(frame({ state: 'set 40', color_temp: 3200, color_mode: 'temp' })),
+        ).toMatchObject({ kind: 'io_changed', colorTemp: 3200, colorMode: 'temp' });
+        const bad = decodeServerMessage(frame({ color_temp: '3200', color_mode: 'rainbow' }));
+        expect(bad).not.toHaveProperty('colorTemp');
+        expect(bad).not.toHaveProperty('colorMode');
+    });
+
     it('decodes the device object of an io_changed and ignores a malformed one', () => {
         const frame = (device: unknown) =>
             JSON.stringify({

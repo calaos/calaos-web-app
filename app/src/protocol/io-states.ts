@@ -31,6 +31,104 @@ export function setColor(hex: string): string {
     return 'set ' + hex;
 }
 
+// ---------------------------------------------------------------------------
+// Colour temperature (lamps that announce color_temp_min and color_temp_max)
+// ---------------------------------------------------------------------------
+
+export interface ColorTempBounds {
+    min: number;
+    max: number;
+}
+
+/** Null unless the server announced both bounds: that is what shows the control. */
+export function colorTempBounds(io: {
+    colorTempMin?: number;
+    colorTempMax?: number;
+}): ColorTempBounds | null {
+    const { colorTempMin: min, colorTempMax: max } = io;
+    if (min === undefined || max === undefined || min > max) return null;
+    return { min, max };
+}
+
+export function clampKelvin(k: number, bounds: ColorTempBounds): number {
+    return Math.min(bounds.max, Math.max(bounds.min, Math.round(k)));
+}
+
+// set_state value; the server clamps too, but the UI never sends out of range.
+export function setColorTemp(k: number, bounds: ColorTempBounds): string {
+    return 'set_ct ' + clampKelvin(k, bounds);
+}
+
+/** What "White" sends when no temperature is known yet. */
+export function defaultKelvin(bounds: ColorTempBounds): number {
+    return Math.round((bounds.min + bounds.max) / 2);
+}
+
+export type CtChipKind = 'warm' | 'neutral' | 'cold' | 'min' | 'max';
+
+export interface CtChip {
+    kind: CtChipKind;
+    k: number;
+}
+
+const CT_PRESETS: readonly CtChip[] = [
+    { kind: 'warm', k: 2700 },
+    { kind: 'neutral', k: 4000 },
+    { kind: 'cold', k: 6500 },
+];
+
+// Only a preset that falls outside the bounds is replaced, by Min or Max;
+// several overflowing on the same side collapse into a single chip. A bound
+// that lands on a kept preset's kelvin gets no chip of its own (D6b).
+export function ctChips(bounds: ColorTempBounds): CtChip[] {
+    const low: CtChip[] = [];
+    const mid: CtChip[] = [];
+    const high: CtChip[] = [];
+    for (const preset of CT_PRESETS) {
+        if (preset.k < bounds.min) {
+            if (low.length === 0) low.push({ kind: 'min', k: bounds.min });
+        } else if (preset.k > bounds.max) {
+            if (high.length === 0) high.push({ kind: 'max', k: bounds.max });
+        } else {
+            mid.push(preset);
+        }
+    }
+    const dup = (k: number): boolean => mid.some((p) => p.k === k);
+    return [...(dup(bounds.min) ? [] : low), ...mid, ...(dup(bounds.max) ? [] : high)];
+}
+
+// The mired round trip shifts the echo (2700 comes back as 2703), so equality
+// is read with a 1 % tolerance on the (already clamped) preset.
+export function ctMatches(target: number, value: number | undefined): boolean {
+    return value !== undefined && Math.abs(value - target) <= target * 0.01;
+}
+
+const WHITE_TINTS: ReadonlyArray<readonly [number, readonly [number, number, number]]> = [
+    [2200, [0xff, 0xb2, 0x5e]],
+    [2700, [0xff, 0xc8, 0x90]],
+    [4000, [0xff, 0xf0, 0xdc]],
+    [5500, [0xf4, 0xf6, 0xff]],
+    [6500, [0xc3, 0xd8, 0xff]],
+];
+
+// Approximate tint of a white of this temperature, for the row's swatch.
+export function whiteTint(k: number): string {
+    const first = WHITE_TINTS[0]!;
+    const last = WHITE_TINTS[WHITE_TINTS.length - 1]!;
+    let rgb: readonly number[];
+    if (k <= first[0]) rgb = first[1];
+    else if (k >= last[0]) rgb = last[1];
+    else {
+        let i = 1;
+        while (WHITE_TINTS[i]![0] < k) i++;
+        const [k0, c0] = WHITE_TINTS[i - 1]!;
+        const [k1, c1] = WHITE_TINTS[i]!;
+        const f = (k - k0) / (k1 - k0);
+        rgb = c0.map((v, n) => Math.round(v + (c1[n]! - v) * f));
+    }
+    return '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
 // var_string / string_out text dialog sends the RAW text with NO 'set '
 // prefix (old StringDialogCtrl: CalaosApp.setState(item, $scope.text)).
 export function setText(text: string): string {

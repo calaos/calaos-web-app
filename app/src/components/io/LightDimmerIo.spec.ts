@@ -140,3 +140,70 @@ describe('LightDimmerIo', () => {
         }
     });
 });
+
+describe('LightDimmerIo colour temperature', () => {
+    const CT = { color_temp_min: 2700, color_temp_max: 6500 };
+
+    it('shows no temperature row unless both bounds are announced', () => {
+        expect(mountDimmer().find('[data-testid="ct-toggle"]').exists()).toBe(false);
+        expect(mountDimmer({ color_temp_min: 2700 }).find('[data-testid="ct-toggle"]').exists()).toBe(
+            false,
+        );
+        expect(mountDimmer(CT).find('[data-testid="ct-toggle"]').exists()).toBe(true);
+    });
+
+    it('summarises the value collapsed, and a dash while it is unknown', () => {
+        expect(mountDimmer({ ...CT, color_temp: 3200 }).get('[data-testid="ct-summary"]').text()).toContain(
+            '3200',
+        );
+        expect(mountDimmer(CT).get('[data-testid="ct-summary"]').text()).toBe('\u2014');
+    });
+
+    it('expands on demand, with a skeleton and active chips while unknown', async () => {
+        const wrapper = mountDimmer(CT);
+        expect(wrapper.find('.ct').exists()).toBe(false);
+
+        await wrapper.get('[data-testid="ct-toggle"]').trigger('click');
+
+        expect(wrapper.find('[data-testid="ct-skeleton"]').exists()).toBe(true);
+        const chip = wrapper.get('[data-testid="ct-chip-neutral"]');
+        expect(chip.attributes('disabled')).toBeUndefined();
+        expect(chip.attributes('aria-pressed')).toBe('false');
+    });
+
+    it('sends set_ct on release only, and the chip sends its preset', async () => {
+        const wrapper = mountDimmer({ ...CT, color_temp: 3200 });
+        await wrapper.get('[data-testid="ct-toggle"]').trigger('click');
+        const slider = wrapper.get('.ct input[type="range"]');
+
+        await slider.trigger('pointerdown', { pointerType: 'mouse' });
+        await dragTo(slider, 4500);
+        expect(sent).toEqual([]);
+        await slider.trigger('pointerup', { pointerType: 'mouse' });
+        await slider.trigger('change');
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_5","value":"set_ct 4500"}}']);
+
+        sent.length = 0;
+        await wrapper.get('[data-testid="ct-chip-cold"]').trigger('click');
+        expect(sent).toEqual(['{"msg":"set_state","data":{"id":"output_5","value":"set_ct 6500"}}']);
+    });
+
+    it('marks the chip equal to the reported value, and never optimistically', async () => {
+        const wrapper = mountDimmer({ ...CT, color_temp: 4000 });
+        await wrapper.get('[data-testid="ct-toggle"]').trigger('click');
+        expect(wrapper.get('[data-testid="ct-chip-neutral"]').attributes('aria-pressed')).toBe('true');
+
+        await wrapper.get('[data-testid="ct-chip-cold"]').trigger('click');
+        expect(wrapper.get('[data-testid="ct-chip-cold"]').attributes('aria-pressed')).toBe('false');
+    });
+
+    it('swaps only the out-of-bounds chips for Min and Max', async () => {
+        const wrapper = mountDimmer({ color_temp_min: 3000, color_temp_max: 5000, color_temp: 4000 });
+        await wrapper.get('[data-testid="ct-toggle"]').trigger('click');
+        expect(wrapper.findAll('[data-testid^="ct-chip-"]').map((c) => c.attributes('data-testid'))).toEqual([
+            'ct-chip-min',
+            'ct-chip-neutral',
+            'ct-chip-max',
+        ]);
+    });
+});

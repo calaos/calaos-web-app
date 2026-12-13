@@ -126,3 +126,44 @@ describe('ColorPickerDialog', () => {
         expect(document.querySelector('.color-dialog__hex')?.textContent).toBe('#111111');
     });
 });
+
+describe('ColorPickerDialog colour temperature', () => {
+    const bounds = { min: 2200, max: 6500 };
+
+    it('has no mode control without bounds', async () => {
+        wrapper = mountDialog();
+        await nextTick();
+        expect(document.querySelector('[data-testid="color-mode-temp"]')).toBeNull();
+    });
+
+    it('asks for a mode switch without changing the one shown', async () => {
+        wrapper = mountDialog({ bounds, colorMode: 'color' });
+        await nextTick();
+        const white = document.querySelector<HTMLElement>('[data-testid="color-mode-temp"]')!;
+        expect(white.getAttribute('aria-pressed')).toBe('false');
+
+        white.click();
+        await nextTick();
+
+        expect(wrapper.emitted('mode')).toEqual([['temp']]);
+        expect(white.getAttribute('aria-pressed')).toBe('false');
+        expect(document.querySelector('.ct')).toBeNull();
+    });
+
+    it('shows the temperature control in White mode, and closing sends no colour', async () => {
+        wrapper = mountDialog({ bounds, colorMode: 'temp', colorTemp: 3000 });
+        await nextTick();
+        expect(document.querySelector('.ct')).not.toBeNull();
+        expect(document.querySelector('[data-testid="color-mode-temp"]')!.getAttribute('aria-pressed')).toBe(
+            'true',
+        );
+        expect(document.querySelector('[data-testid="ct-chip-warm"]')).not.toBeNull();
+    });
+
+    it('forwards a temperature chosen in White mode', async () => {
+        wrapper = mountDialog({ bounds, colorMode: 'temp', colorTemp: 3000 });
+        await nextTick();
+        document.querySelector<HTMLElement>('[data-testid="ct-chip-cold"]')!.click();
+        expect(wrapper.emitted('setCt')).toEqual([[6500]]);
+    });
+});

@@ -29,8 +29,12 @@ const props = withDefaults(
         step?: number;
         /** Accessible name — this is a bare `<input type="range">`, unlabelled otherwise. */
         label: string;
+        /** `ct`: the colour-temperature rail (gradient, neutral thumb). */
+        variant?: 'plain' | 'ct';
+        /** No value known yet: the thumb is hidden and the rail dimmed. */
+        unknown?: boolean;
     }>(),
-    { min: 0, max: 100, step: 1 },
+    { min: 0, max: 100, step: 1, variant: 'plain', unknown: false },
 );
 
 const emit = defineEmits<{
@@ -107,6 +111,7 @@ function onChange() {
     <input
         type="range"
         class="base-slider"
+        :class="{ 'base-slider--ct': variant === 'ct', 'base-slider--unknown': unknown }"
         :min="min"
         :max="max"
         :step="step"
@@ -161,5 +166,43 @@ function onChange() {
     border-radius: 50%;
     background: var(--c-accent);
     box-shadow: 0 0 6px var(--c-accent-glow);
+}
+
+.base-slider--ct::-webkit-slider-runnable-track {
+    block-size: 0.375rem;
+    background: var(--ct-grad);
+}
+
+.base-slider--ct::-moz-range-track {
+    block-size: 0.375rem;
+    background: var(--ct-grad);
+}
+
+.base-slider--ct::-webkit-slider-thumb {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: -0.4375rem;
+    background: var(--c-text);
+    box-shadow: 0 0 0 1px var(--c-bg);
+}
+
+.base-slider--ct::-moz-range-thumb {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    background: var(--c-text);
+    box-shadow: 0 0 0 1px var(--c-bg);
+}
+
+/* Unknown value: a thumb at an arbitrary place would read as a measurement. */
+.base-slider--unknown {
+    opacity: 0.5;
+}
+
+.base-slider--unknown::-webkit-slider-thumb {
+    visibility: hidden;
+}
+
+.base-slider--unknown::-moz-range-thumb {
+    visibility: hidden;
 }
 </style>

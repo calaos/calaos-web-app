@@ -39,6 +39,53 @@
                     "unit": ""
                 },
                 {
+                    "id": "output_30",
+                    "name": "Suspension CT",
+                    "gui_type": "light_dimmer",
+                    "state": "set 60",
+                    "color_mode": "temp",
+                    "color_temp": 3200,
+                    "color_temp_min": 2200,
+                    "color_temp_max": 6500,
+                    "visible": "true",
+                    "unit": ""
+                },
+                {
+                    "id": "output_31",
+                    "name": "Ruban CT",
+                    "gui_type": "light_rgb",
+                    "state": "#ff2200",
+                    "color_mode": "color",
+                    "color_temp": 3200,
+                    "color_temp_min": 2200,
+                    "color_temp_max": 6500,
+                    "visible": "true",
+                    "unit": ""
+                },
+                {
+                    "id": "output_32",
+                    "name": "Spot CT étroit",
+                    "gui_type": "light_dimmer",
+                    "state": "set 40",
+                    "color_mode": "temp",
+                    "color_temp": 4000,
+                    "color_temp_min": 3000,
+                    "color_temp_max": 5000,
+                    "visible": "true",
+                    "unit": ""
+                },
+                {
+                    "id": "output_33",
+                    "name": "Lampe CT inconnue",
+                    "gui_type": "light_dimmer",
+                    "state": "0",
+                    "color_mode": "temp",
+                    "color_temp_min": 2700,
+                    "color_temp_max": 6500,
+                    "visible": "true",
+                    "unit": ""
+                },
+                {
                     "id": "output_4",
                     "name": "Volet baie vitrée",
                     "gui_type": "shutter_smart",

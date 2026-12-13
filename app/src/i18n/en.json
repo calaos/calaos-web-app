@@ -73,6 +73,19 @@
         "lower": "Lower {name}",
         "setColor": "Set the color of {name}",
         "setText": "Set the text of {name}",
+        "ct": {
+            "title": "Color temperature",
+            "adjust": "Adjust",
+            "label": "Temperature",
+            "slider": "Color temperature of {name}",
+            "kelvin": "{k} K",
+            "unknown": "—",
+            "warm": "Warm",
+            "neutral": "Neutral",
+            "cold": "Cold",
+            "min": "Min",
+            "max": "Max"
+        },
         "unknownType": "Unknown type",
         "status": {
             "battery": "Battery {percent}%",
@@ -263,7 +276,11 @@
         "color": {
             "title": "Set color",
             "confirm": "Set color",
-            "hue": "Hue"
+            "hue": "Hue",
+            "modes": "Mode",
+            "modeColor": "Color",
+            "modeWhite": "White",
+            "close": "Close"
         },
         "text": {
             "title": "Set text",

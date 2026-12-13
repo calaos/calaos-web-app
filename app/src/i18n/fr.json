@@ -73,6 +73,19 @@
         "lower": "Descendre {name}",
         "setColor": "Définir la couleur de {name}",
         "setText": "Définir le texte de {name}",
+        "ct": {
+            "title": "Température de couleur",
+            "adjust": "Régler",
+            "label": "Température",
+            "slider": "Température de couleur de {name}",
+            "kelvin": "{k} K",
+            "unknown": "—",
+            "warm": "Chaud",
+            "neutral": "Neutre",
+            "cold": "Froid",
+            "min": "Min",
+            "max": "Max"
+        },
         "unknownType": "Type inconnu",
         "status": {
             "battery": "Batterie {percent} %",
@@ -263,7 +276,11 @@
         "color": {
             "title": "Définir la couleur",
             "confirm": "Définir la couleur",
-            "hue": "Teinte"
+            "hue": "Teinte",
+            "modes": "Mode",
+            "modeColor": "Couleur",
+            "modeWhite": "Blanc",
+            "close": "Fermer"
         },
         "text": {
             "title": "Définir le texte",
