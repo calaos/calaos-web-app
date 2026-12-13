@@ -54,7 +54,7 @@
     "url": "https://github.com/calaos/calaos-web-app.git"
   },
   "overrides": {
-    "minimatch": "^11.0.4",
+    "minimatch": "^11.0.8",
     "glob": "^14.0.7"
   }
 }
