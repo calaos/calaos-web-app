@@ -29,6 +29,18 @@ async function release(w: ReturnType<typeof mountCt>, k: number) {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+describe('ColorTempControl captions', () => {
+    it('writes the kelvin of both rail ends as a bare number', () => {
+        const caps = mountCt({ min: 2200, max: 6500 }).findAll('.ct__caps > span');
+        expect(caps.map((c) => c.text())).toEqual(['Warm 2200', 'Cold 6500']);
+    });
+
+    it('gives the slider a spoken value with its unit', () => {
+        const input = mountCt({ value: 3200 }).get('input[type="range"]');
+        expect(input.attributes('aria-valuetext')).toBe('3200 kelvins');
+    });
+});
+
 describe('ColorTempControl chips', () => {
     it('lights Warm for 2703 and Cold for 6494 (mired echo)', () => {
         expect(pressed(mountCt({ value: 2703 }), 'warm')).toBe('true');

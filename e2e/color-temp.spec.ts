@@ -167,23 +167,50 @@ test('the active mode segment sends nothing when clicked again', async ({ page, 
     ]);
 });
 
-test('the Warm and Cold captions stay on one line in the RGB dialog', async ({ page }) => {
-    await openLounge(page);
-    await ioRow(page, LAMP.rgb.name).getByRole('button', { name: /colou?r/i }).first().click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByTestId('color-mode-temp').click();
-    const caps = dialog.locator('.ct__caps > span');
-    await expect(caps).toHaveCount(2);
-    const [a, b] = await caps.evaluateAll((els) =>
-        els.map((el) => {
-            const r = el.getBoundingClientRect();
-            return { top: r.top, height: r.height };
-        }),
-    );
-    expect(b.top).toBe(a.top);
-    // One text line only (0.6875rem font, line-height well under 2 lines).
-    expect(a.height).toBeLessThan(24);
-});
+for (const [lang, locale, warm, cold] of [
+    ['en', 'en-US', 'Warm', 'Cold'],
+    ['fr', 'fr-FR', 'Chaud', 'Froid'],
+] as const) {
+    test.describe(`rail captions on a narrow screen (${lang})`, () => {
+        test.use({ locale, viewport: { width: 360, height: 740 } });
+
+        // Kelvin as a bare number, one line, the two captions apart.
+        async function expectCaptions(page: Page, scope: Locator, min: string, max: string): Promise<void> {
+            const caps = scope.locator('.ct__caps > span');
+            await expect(caps).toHaveCount(2);
+            await expect(caps.nth(0)).toHaveText(`${warm} ${min}`);
+            await expect(caps.nth(1)).toHaveText(`${cold} ${max}`);
+            const [a, b] = await caps.evaluateAll((els) =>
+                els.map((el) => {
+                    const r = el.getBoundingClientRect();
+                    return { top: r.top, left: r.left, right: r.right, height: r.height };
+                }),
+            );
+            const lineHeight = await caps
+                .first()
+                .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || el.getBoundingClientRect().height);
+            expect(b.top).toBe(a.top);
+            expect(a.height).toBeLessThanOrEqual(lineHeight + 1);
+            expect(a.right).toBeLessThanOrEqual(b.left);
+        }
+
+        test('the RGB dialog shows the kelvin of both ends without overlap', async ({ page }) => {
+            await openLounge(page);
+            await ioRow(page, LAMP.rgb.name).getByRole('button', { name: /colou?r|couleur/i }).first().click();
+            const dialog = page.getByRole('dialog');
+            await dialog.getByTestId('color-mode-temp').click();
+            await expectCaptions(page, dialog, '2200', '6500');
+            await expect(dialog.locator('.ct__slider')).toHaveAttribute('aria-valuetext', /kelvins/);
+        });
+
+        test('an expanded Dimmer CT row shows the kelvin of both ends', async ({ page }) => {
+            await openLounge(page);
+            const row = ioRow(page, LAMP.dimmer.name);
+            await expand(row);
+            await expectCaptions(page, row, '2200', '6500');
+        });
+    });
+}
 
 // Screenshots of every state in both languages, kept by bin/test with ARCHI_SHOT=1.
 for (const lang of ['fr', 'en'] as const) {

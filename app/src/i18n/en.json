@@ -79,6 +79,7 @@
             "label": "Temperature",
             "slider": "Color temperature of {name}",
             "kelvin": "{k} K",
+            "kelvins": "{k} kelvins",
             "unknown": "—",
             "warm": "Warm",
             "neutral": "Neutral",

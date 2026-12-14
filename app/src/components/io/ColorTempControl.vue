@@ -91,6 +91,7 @@ function chipLabel(kind: string): string {
                 :max="bounds.max"
                 :step="step"
                 :label="t('io.ct.slider', { name })"
+                :value-text="t('io.ct.kelvins', { k: sliderValue })"
                 @live="dragging = $event"
                 @commit="commit"
             />
@@ -100,15 +101,9 @@ function chipLabel(kind: string): string {
             }}</span>
         </div>
 
-        <div class="ct__caps" aria-hidden="true">
-            <span
-                >{{ t('io.ct.warm') }}
-                <span class="ct__cap-k">{{ t('io.ct.kelvin', { k: bounds.min }) }}</span></span
-            >
-            <span
-                >{{ t('io.ct.cold') }}
-                <span class="ct__cap-k">{{ t('io.ct.kelvin', { k: bounds.max }) }}</span></span
-            >
+        <div class="ct__caps">
+            <span>{{ t('io.ct.warm') }} {{ bounds.min }}</span>
+            <span>{{ t('io.ct.cold') }} {{ bounds.max }}</span>
         </div>
 
         <div class="ct__chips">
@@ -133,7 +128,6 @@ function chipLabel(kind: string): string {
 /* The rail's children sit directly in this grid so the Warm / Cold captions
    share the slider's column instead of being padded into place. */
 .ct {
-    container-type: inline-size;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 4.5em;
     align-items: center;
@@ -179,14 +173,6 @@ function chipLabel(kind: string): string {
 
 .ct__caps > :last-child {
     margin-inline-start: auto;
-}
-
-/* In the 352 px RGB dialog the rail is ~130 px: the kelvin is dropped from the
-   captions (the chips carry it) so both stay on one line under the rail ends. */
-@container (max-width: 24rem) {
-    .ct__cap-k {
-        display: none;
-    }
 }
 
 .ct__chips {
