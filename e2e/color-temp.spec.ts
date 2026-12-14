@@ -175,7 +175,7 @@ for (const [lang, locale, warm, cold] of [
         test.use({ locale, viewport: { width: 360, height: 740 } });
 
         // Kelvin as a bare number, one line, the two captions apart.
-        async function expectCaptions(page: Page, scope: Locator, min: string, max: string): Promise<void> {
+        async function expectCaptions(scope: Locator, min: string, max: string): Promise<void> {
             const caps = scope.locator('.ct__caps > span');
             await expect(caps).toHaveCount(2);
             await expect(caps.nth(0)).toHaveText(`${warm} ${min}`);
@@ -199,7 +199,7 @@ for (const [lang, locale, warm, cold] of [
             await ioRow(page, LAMP.rgb.name).getByRole('button', { name: /colou?r|couleur/i }).first().click();
             const dialog = page.getByRole('dialog');
             await dialog.getByTestId('color-mode-temp').click();
-            await expectCaptions(page, dialog, '2200', '6500');
+            await expectCaptions(dialog, '2200', '6500');
             await expect(dialog.locator('.ct__slider')).toHaveAttribute('aria-valuetext', /kelvins/);
         });
 
@@ -207,7 +207,7 @@ for (const [lang, locale, warm, cold] of [
             await openLounge(page);
             const row = ioRow(page, LAMP.dimmer.name);
             await expand(row);
-            await expectCaptions(page, row, '2200', '6500');
+            await expectCaptions(row, '2200', '6500');
         });
     });
 }
