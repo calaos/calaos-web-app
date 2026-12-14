@@ -91,6 +91,7 @@ function chipLabel(kind: string): string {
                 :max="bounds.max"
                 :step="step"
                 :label="t('io.ct.slider', { name })"
+                :value-text="t('io.ct.kelvins', { k: sliderValue })"
                 @live="dragging = $event"
                 @commit="commit"
             />
@@ -100,9 +101,9 @@ function chipLabel(kind: string): string {
             }}</span>
         </div>
 
-        <div class="ct__caps" aria-hidden="true">
-            <span>{{ t('io.ct.warm') }} {{ t('io.ct.kelvin', { k: bounds.min }) }}</span>
-            <span>{{ t('io.ct.cold') }} {{ t('io.ct.kelvin', { k: bounds.max }) }}</span>
+        <div class="ct__caps">
+            <span>{{ t('io.ct.warm') }} {{ bounds.min }}</span>
+            <span>{{ t('io.ct.cold') }} {{ bounds.max }}</span>
         </div>
 
         <div class="ct__chips">
@@ -139,7 +140,6 @@ function chipLabel(kind: string): string {
 }
 
 .ct__label {
-    flex: none;
     font-size: 0.8125rem;
     color: var(--c-text-muted);
 }
@@ -164,9 +164,9 @@ function chipLabel(kind: string): string {
 .ct__caps {
     grid-column: 2;
     display: flex;
-    flex-wrap: wrap;
     gap: 0 var(--space-2);
     justify-content: space-between;
+    white-space: nowrap;
     font-size: 0.6875rem;
     color: var(--c-text-muted);
 }

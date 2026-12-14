@@ -601,6 +601,15 @@ describe('set_state', () => {
             expect(data.state).not.toBe('0');
         });
 
+        it('turns an off RGB lamp back on', async () => {
+            const { client } = await login();
+            client.send({ msg: 'set_state', data: { id: 'output_31', value: 'false' } });
+            expect((await client.waitFor(ioChangedFor('output_31'))).data.data.state).toBe('#000000');
+            client.send({ msg: 'set_state', data: { id: 'output_31', value: 'set_ct 3000' } });
+            const data = (await client.waitFor(ioChangedFor('output_31'))).data.data;
+            expect(data).toMatchObject({ color_mode: 'temp', state: '#ff2200' });
+        });
+
         it('switches an RGB lamp to temp, then back to color on set #hex', async () => {
             expect((await send('output_31', 'set_ct 3000')).color_mode).toBe('temp');
             const back = await send('output_31', 'set #00ff00');

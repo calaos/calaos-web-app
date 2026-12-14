@@ -94,7 +94,10 @@ export function ctChips(bounds: ColorTempBounds): CtChip[] {
         }
     }
     const dup = (k: number): boolean => mid.some((p) => p.k === k);
-    return [...(dup(bounds.min) ? [] : low), ...mid, ...(dup(bounds.max) ? [] : high)];
+    const showLow = !dup(bounds.min);
+    // A single-kelvin range is one chip, whichever side the presets fell on.
+    const showHigh = !dup(bounds.max) && !(showLow && low.length > 0 && bounds.min === bounds.max);
+    return [...(showLow ? low : []), ...mid, ...(showHigh ? high : [])];
 }
 
 // The mired round trip shifts the echo (2700 comes back as 2703), so equality

@@ -150,6 +150,16 @@ describe('ColorPickerDialog colour temperature', () => {
         expect(document.querySelector('.ct')).toBeNull();
     });
 
+    it('sends nothing when the active segment is clicked again', async () => {
+        wrapper = mountDialog({ bounds, colorMode: 'temp', colorTemp: 3000 });
+        await nextTick();
+        document.querySelector<HTMLElement>('[data-testid="color-mode-temp"]')!.click();
+        expect(wrapper.emitted('mode')).toBeUndefined();
+
+        document.querySelector<HTMLElement>('[data-testid="color-mode-color"]')!.click();
+        expect(wrapper.emitted('mode')).toEqual([['color']]);
+    });
+
     it('shows the temperature control in White mode, and closing sends no colour', async () => {
         wrapper = mountDialog({ bounds, colorMode: 'temp', colorTemp: 3000 });
         await nextTick();

@@ -29,6 +29,8 @@ const props = withDefaults(
         step?: number;
         /** Accessible name — this is a bare `<input type="range">`, unlabelled otherwise. */
         label: string;
+        /** Spoken value (with its unit); the bare number otherwise. */
+        valueText?: string;
         /** `ct`: the colour-temperature rail (gradient, neutral thumb). */
         variant?: 'plain' | 'ct';
         /** No value known yet: the thumb is hidden and the rail dimmed. */
@@ -117,6 +119,7 @@ function onChange() {
         :step="step"
         :value="live"
         :aria-label="label"
+        :aria-valuetext="valueText"
         @input="onInput"
         @pointerdown="onPointerDown"
         @pointerup="onPointerUp"
