@@ -639,6 +639,9 @@ export function createState({ broadcast = () => {}, programState = () => undefin
                 io.color_mode = 'temp';
                 // The server turns an off lamp on by itself.
                 if (io.gui_type === 'light_dimmer' && parseDimmer(io.state) === 0) io.state = 'set 100';
+                if (io.gui_type === 'light_rgb' && io.state === '#000000') {
+                    io.state = lastColors.get(id) ?? '#ffffff';
+                }
                 broadcast(ioChangedEvent(id, io.state, undefined, ctFields(io)));
                 return { id, state: io.state };
             }

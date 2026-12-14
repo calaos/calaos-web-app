@@ -154,7 +154,7 @@ function nameSliders(): void {
                 :class="{ 'color-dialog__mode--on': (mode === 'temp') === whiteMode }"
                 :aria-pressed="(mode === 'temp') === whiteMode"
                 :data-testid="`color-mode-${mode}`"
-                @click="emit('mode', mode)"
+                @click="(mode === 'temp') !== whiteMode && emit('mode', mode)"
             >
                 {{ t(mode === 'temp' ? 'dialog.color.modeWhite' : 'dialog.color.modeColor') }}
             </button>

@@ -134,10 +134,55 @@ test('the RGB row swatch is a disc in Color mode and a tinted square in White mo
     await expect(row.locator('.light-rgb-io__swatch--white')).toHaveCount(1);
 });
 
-test('an off CT lamp keeps its row and its controls', async ({ page }) => {
+test('an off CT lamp keeps its row and its controls', async ({ page, mock }) => {
     await openLounge(page);
     const row = ioRow(page, LAMP.unknown.name);
     await expect(row.locator('.state-icon--on')).toHaveCount(0);
+
+    await expand(row);
+    await expect(row.getByTestId('ct-chip-warm')).toBeEnabled();
+    await row.getByTestId('ct-chip-warm').click();
+    await expect
+        .poll(() => setStateFrames(mock, LAMP.unknown.id))
+        .toEqual([frame(LAMP.unknown.id, 'set_ct 2700')]);
+    // The server turns the lamp on with the echo.
+    await expect(row.locator('.state-icon--on')).toHaveCount(1);
+});
+
+test('the active mode segment sends nothing when clicked again', async ({ page, mock }) => {
+    await openLounge(page);
+    await ioRow(page, LAMP.rgb.name).getByRole('button', { name: /colou?r/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('color-mode-color').click();
+    await dialog.getByTestId('color-mode-temp').click();
+    await expect(dialog.getByTestId('color-mode-temp')).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByTestId('color-mode-temp').click();
+    // The probe is another round trip: once its echo is in, an earlier
+    // duplicate would be in the log too.
+    await dialog.getByTestId('ct-chip-warm').click();
+    await expect(dialog.getByTestId('ct-chip-warm')).toHaveAttribute('aria-pressed', 'true');
+    expect((await setStateFrames(mock, LAMP.rgb.id)).map((f) => f?.data?.value)).toEqual([
+        'set_ct 3200',
+        'set_ct 2700',
+    ]);
+});
+
+test('the Warm and Cold captions stay on one line in the RGB dialog', async ({ page }) => {
+    await openLounge(page);
+    await ioRow(page, LAMP.rgb.name).getByRole('button', { name: /colou?r/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('color-mode-temp').click();
+    const caps = dialog.locator('.ct__caps > span');
+    await expect(caps).toHaveCount(2);
+    const [a, b] = await caps.evaluateAll((els) =>
+        els.map((el) => {
+            const r = el.getBoundingClientRect();
+            return { top: r.top, height: r.height };
+        }),
+    );
+    expect(b.top).toBe(a.top);
+    // One text line only (0.6875rem font, line-height well under 2 lines).
+    expect(a.height).toBeLessThan(24);
 });
 
 // Screenshots of every state in both languages, kept by bin/test with ARCHI_SHOT=1.
@@ -186,7 +231,7 @@ for (const lang of ['fr', 'en'] as const) {
             await shoot(page, testInfo, rgb, 'rgb-swatch-white');
         });
 
-        test('a long lamp name is ellipsed, not wrapped over the controls', async ({ page }, testInfo) => {
+        test('a long lamp name wraps without covering the controls', async ({ page }, testInfo) => {
             await openLounge(page);
             // Mock names are short; stretch one well past +30 % of the longest label.
             // The row is found by name, so it is tagged before the rename.
@@ -196,6 +241,15 @@ for (const lang of ['fr', 'en'] as const) {
             });
             const row = page.locator('.io-row[data-long]');
             await expand(row);
+            // Wrapped, not ellipsed: the name grows onto several lines and stays
+            // above the expanded controls.
+            const name = row.locator('.io-row__name');
+            const box = (await name.boundingBox())!;
+            const lineHeight = await name.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+            expect(box.height).toBeGreaterThan(lineHeight * 1.5);
+            expect(await name.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe('ellipsis');
+            const ct = (await row.locator('.ct').boundingBox())!;
+            expect(box.y + box.height).toBeLessThanOrEqual(ct.y);
             await shoot(page, testInfo, row, 'long-name');
         });
     });

@@ -101,8 +101,14 @@ function chipLabel(kind: string): string {
         </div>
 
         <div class="ct__caps" aria-hidden="true">
-            <span>{{ t('io.ct.warm') }} {{ t('io.ct.kelvin', { k: bounds.min }) }}</span>
-            <span>{{ t('io.ct.cold') }} {{ t('io.ct.kelvin', { k: bounds.max }) }}</span>
+            <span
+                >{{ t('io.ct.warm') }}
+                <span class="ct__cap-k">{{ t('io.ct.kelvin', { k: bounds.min }) }}</span></span
+            >
+            <span
+                >{{ t('io.ct.cold') }}
+                <span class="ct__cap-k">{{ t('io.ct.kelvin', { k: bounds.max }) }}</span></span
+            >
         </div>
 
         <div class="ct__chips">
@@ -127,6 +133,7 @@ function chipLabel(kind: string): string {
 /* The rail's children sit directly in this grid so the Warm / Cold captions
    share the slider's column instead of being padded into place. */
 .ct {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 4.5em;
     align-items: center;
@@ -139,7 +146,6 @@ function chipLabel(kind: string): string {
 }
 
 .ct__label {
-    flex: none;
     font-size: 0.8125rem;
     color: var(--c-text-muted);
 }
@@ -164,15 +170,23 @@ function chipLabel(kind: string): string {
 .ct__caps {
     grid-column: 2;
     display: flex;
-    flex-wrap: wrap;
     gap: 0 var(--space-2);
     justify-content: space-between;
+    white-space: nowrap;
     font-size: 0.6875rem;
     color: var(--c-text-muted);
 }
 
 .ct__caps > :last-child {
     margin-inline-start: auto;
+}
+
+/* In the 352 px RGB dialog the rail is ~130 px: the kelvin is dropped from the
+   captions (the chips carry it) so both stay on one line under the rail ends. */
+@container (max-width: 24rem) {
+    .ct__cap-k {
+        display: none;
+    }
 }
 
 .ct__chips {

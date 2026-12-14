@@ -323,6 +323,11 @@ describe('colour temperature', () => {
         expect(ctChips({ min: 4000, max: 4000 })).toEqual([{ kind: 'neutral', k: 4000 }]);
     });
 
+    it('shows a single chip when min equals max off the presets', () => {
+        expect(ctChips({ min: 4500, max: 4500 })).toEqual([{ kind: 'min', k: 4500 }]);
+        expect(ctChips({ min: 1800, max: 1800 })).toEqual([{ kind: 'max', k: 1800 }]);
+    });
+
     it('tints whites along the warm to cold ramp', () => {
         expect(whiteTint(2700)).toBe('#ffc890');
         expect(whiteTint(1000)).toBe('#ffb25e');
